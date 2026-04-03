@@ -12,6 +12,8 @@ No more relying solely on Google's interface to access your campaign history. Th
 
 **No ongoing setup required.** Once installed, it runs on a schedule and you never have to touch it again. New campaigns, keywords, and ads are picked up automatically.
 
+**Update without touching Google Ads.** The script you paste into Google Ads is just 7 lines — it fetches the actual logic from your server at runtime. This means you can update, fix, or extend what the script does at any time without logging into Google Ads, finding the script, and editing it. You change a file on your server and it takes effect on the next run.
+
 **Built for data analysis at scale.** Every entity — campaigns, ad groups, keywords, ads — is saved with its unique Google Ads ID. This means you can reliably join datasets across time periods, accounts, and tools without ambiguity. Whether you're building reports in a spreadsheet, a BI tool, or a custom dashboard, the IDs give you a consistent key to work with.
 
 ---
@@ -24,25 +26,36 @@ A lightweight, read-only collector that pulls data from Google Ads and stores it
 
 ## How It Works
 
-A Google Ads Script runs on a schedule (e.g. hourly). It queries campaigns, ad groups, keywords, ads, negative keywords, and 7-day performance data, then POSTs everything to your PHP server in a single request. The server authenticates the request and saves the payload as a timestamped JSON file.
+The only thing that lives in Google Ads Scripts is a 7-line snippet. When it runs, it fetches `loader.js` from your server, which reads `manifest.json` to check the schedule and then fetches and runs `google-ads-push.js`. All the real logic lives on your server — Google Ads just bootstraps it.
 
 ```
-Google Ads Script
+Google Ads Scripts (snippet.js — 7 lines, never changes)
       │
-      │  POST ?action=sync  (JSON payload)
+      │  fetches loader.js
+      ▼
+   loader.js  ──►  reads manifest.json (schedule + script list)
+      │
+      │  fetches google-ads-push.js
+      ▼
+   google-ads-push.js  ──►  runs GAQL queries
+      │
+      │  POST ?action=sync
       ▼
    api.php  ──►  handlers/sync.php  ──►  data/incoming/{timestamp}_{customerId}_{rand}.json
 ```
 
-That's it. What you do with the JSON files is up to you — import into a database, process with a cron job, feed into a dashboard, etc.
+What you do with the JSON files is up to you — import into a database, process with a cron job, feed into a dashboard, etc.
 
 ## File Structure
 
 ```
 google-ads-minimal/
+├── snippet.js               # Paste this into Google Ads Scripts (7 lines, never changes)
+├── loader.js                # Fetched at runtime — reads manifest, runs scripts
+├── manifest.json            # Controls schedule and which scripts to run
+├── google-ads-push.js       # The actual data collection logic
 ├── api.php                  # Router — dispatches ?action= to handlers
 ├── config.php               # API key + timezone
-├── google-ads-push.js       # Google Ads Script (paste into Google Ads)
 ├── handlers/
 │   ├── sync.php             # Receives and saves push payload
 │   ├── health.php           # Checks data directory is writable
@@ -193,24 +206,53 @@ curl https://your-server.com/api.php?action=health
 # {"ok":true,"time":"2024-01-15T10:00:00+00:00"}
 ```
 
-### 2. Google Ads Script
+### 2. Configure the loader
 
-1. Open [Google Ads](https://ads.google.com) → **Tools & Settings** → **Bulk Actions** → **Scripts**
-2. Create a new script and paste the contents of `google-ads-push.js`
-3. Update the `CONFIG` block at the top:
+**Edit `loader.js`** — set your server URL:
+
+```javascript
+var BASE_URL = 'https://your-server.com/';
+```
+
+**Edit `manifest.json`** — set your timezone and the hours you want data collected:
+
+```json
+{
+  "schedule": {
+    "timezone": "America/New_York",
+    "hours": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+  },
+  "scripts": ["google-ads-push.js"]
+}
+```
+
+**Edit `google-ads-push.js`** — set API URL and key:
 
 ```javascript
 var CONFIG = {
   API_URL: 'https://your-server.com/api.php',
-  API_KEY: 'your-secret-key-here',  // must match config.php
-  METRICS_DAYS: 7,
+  API_KEY: 'your-secret-key-here',
 };
 ```
 
-4. Click **Preview** to test — check the logs for `Sync OK`
+Upload all files to your server.
+
+### 3. Google Ads Script
+
+This is the only thing you paste into Google Ads — and you never need to touch it again:
+
+1. Open [Google Ads](https://ads.google.com) → **Tools & Settings** → **Bulk Actions** → **Scripts**
+2. Create a new script and paste the contents of `snippet.js`
+3. Update `BASE_URL` to point to your server:
+
+```javascript
+var BASE_URL = 'https://your-server.com/';
+```
+
+4. Click **Preview** to test — check the logs for `Completed: google-ads-push.js`
 5. Set the schedule to run **hourly**
 
-The script works in both single-account and MCC (manager account) contexts.
+The script works in both single-account and MCC (manager account) contexts. To change what the script does in the future, edit files on your server — no need to touch Google Ads Scripts again.
 
 ### 3. Housekeeping (optional)
 
