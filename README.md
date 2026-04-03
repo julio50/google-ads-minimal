@@ -12,6 +12,8 @@ No more relying solely on Google's interface to access your campaign history. Th
 
 **No ongoing setup required.** Once installed, it runs on a schedule and you never have to touch it again. New campaigns, keywords, and ads are picked up automatically.
 
+**Built for data analysis at scale.** Every entity — campaigns, ad groups, keywords, ads — is saved with its unique Google Ads ID. This means you can reliably join datasets across time periods, accounts, and tools without ambiguity. Whether you're building reports in a spreadsheet, a BI tool, or a custom dashboard, the IDs give you a consistent key to work with.
+
 ---
 
 ## For Developers
