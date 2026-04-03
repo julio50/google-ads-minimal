@@ -1,5 +1,21 @@
 # Google Ads Minimal Collector
 
+**Automatically back up your Google Ads data to your own server — every hour, hands-free.**
+
+No more relying solely on Google's interface to access your campaign history. This tool quietly runs in the background, copies your Google Ads data (campaigns, keywords, ads, performance metrics) to your own server, and stores it as plain files you can open, query, or feed into any other tool.
+
+**Your data stays yours.** If Google's interface changes, goes down, or you lose account access, your history is safe on your server.
+
+**Nothing is ever changed in Google Ads.** This tool only reads — it cannot pause campaigns, modify bids, or touch anything in your account. It is completely safe to run.
+
+**Works with any account structure.** Single accounts and manager (MCC) accounts are both supported.
+
+**No ongoing setup required.** Once installed, it runs on a schedule and you never have to touch it again. New campaigns, keywords, and ads are picked up automatically.
+
+---
+
+## For Developers
+
 A lightweight, read-only collector that pulls data from Google Ads and stores it as flat JSON files on your server. No database required.
 
 **One direction only:** Google Ads → Server. Nothing is ever written back to Google Ads.
